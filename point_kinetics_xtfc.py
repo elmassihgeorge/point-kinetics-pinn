@@ -11,7 +11,7 @@ Key advantages over standard PINNs:
 
 Reference:
     Schiassi et al., "Physics-informed neural networks for the
-    point kinetics equations" (2022)
+    point kinetics equations for nuclear reactor dynamics" (2022)
 """
 
 import os

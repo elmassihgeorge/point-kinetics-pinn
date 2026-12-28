@@ -17,11 +17,13 @@ Parameters use the Keepin (1957) six-group data for U-235 thermal fission with Î
 
 ## Methods
 
-| Method | IC Handling | Training | Accuracy (vs SciPy) |
-|--------|-------------|----------|----------------------|
-| Standard PINN | Soft (penalty) | Gradient descent (Adam) | ~90% error |
-| **X-TFC** | **Hard (exact via TFC)** | **Least-squares (single solve)** | **~0.06% error** |
-| SciPy Radau | Exact (numerical) | Implicit Runge-Kutta | Reference |
+| Method | IC Handling | Training | Max relative error, precursors | Max relative error, neutron density |
+|--------|-------------|----------|------|------|
+| Standard PINN | Soft (penalty) | Gradient descent (Adam) | ~100% | ~90% |
+| **X-TFC** | **Hard (exact via TFC)** | **Least-squares (single solve)** | **0.26%** | **5.9%** |
+| SciPy Radau | Exact (numerical) | Implicit Runge-Kutta | Reference | Reference |
+
+Errors are on 1,000 evenly spaced times from 0 to 10 s. The PINN is trained for 5,000 epochs; X-TFC uses the `compare_methods.py` settings (100 neurons, 500 collocation points, seed 42). The X-TFC neutron density error peaks in the first 10 ms and is below 1.5% after 50 ms.
 
 ## Project Structure
 
@@ -62,7 +64,7 @@ All figures are saved to `graphics/` at 300 DPI:
 | `neutron_comparison.png` | Overlay of all three methods |
 | `precursor_comparison.png` | SciPy vs PINN precursor vertical stack |
 | `xtfc_precursor_comparison.png` | SciPy vs X-TFC precursor vertical stack |
-| `error_over_time.png` | Error evolution over simulation |
+| `error_over_time.png` | Mean precursor error over the simulation |
 | `neutron_error.png` | Absolute error in neutron density |
 | `pinn_training.png` | PINN training loss convergence |
 | `pinn_solution.png` | Standard PINN neutron density + precursors |
@@ -75,8 +77,9 @@ All figures are saved to `graphics/` at 300 DPI:
 ## References
 
 - Keepin, G.R. *Physics of Nuclear Kinetics* (1965)
-- Raissi, M. et al. "Physics-informed neural networks" (2019)
-- Schiassi, E. et al. "Physics-informed neural networks for the point kinetics equations" (2022)
+- Raissi, M., Perdikaris, P. and Karniadakis, G.E. "Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations." *Journal of Computational Physics* 378 (2019)
+- Schiassi, E. et al. "Extreme theory of functional connections: A fast physics-informed neural network method for solving ordinary and partial differential equations." *Neurocomputing* 457 (2021)
+- Schiassi, E. et al. "Physics-informed neural networks for the point kinetics equations for nuclear reactor dynamics." *Annals of Nuclear Energy* 167 (2022)
 
 ## License
 

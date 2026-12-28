@@ -210,7 +210,7 @@ def main():
     plot_neutron_comparison(t, scipy_ref, pinn_pred, xtfc_pred,
                             os.path.join(gfx, "neutron_comparison.png"))
     plot_precursor_comparison(t, scipy_ref, pinn_pred, xtfc_pred,
-                              os.path.join(gfx, "precursor_comparison.png"))
+                              os.path.join(gfx, "precursor_comparison_all.png"))
     plot_error_comparison(pinn_errors, xtfc_errors,
                           os.path.join(gfx, "error_by_group.png"))
     plot_error_over_time(t, pinn_errors, xtfc_errors,
