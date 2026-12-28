@@ -203,6 +203,7 @@ def main():
     parser.add_argument("--neurons", type=int, default=64)
     parser.add_argument("--collocation", type=int, default=1000)
     parser.add_argument("--lambda-ic", type=float, default=10.0)
+    parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--save", type=str, default=None)
     parser.add_argument("--load", type=str, default=None)
     args = parser.parse_args()
@@ -225,6 +226,7 @@ def main():
     print(f"  IC weight    : lambda={args.lambda_ic}")
     print()
 
+    torch.manual_seed(args.seed)
     model = PINN(args.layers, args.neurons).to(device)
     history = train(model, epochs=args.epochs, n_collocation=args.collocation,
                     lr=args.lr, lambda_ic=args.lambda_ic)

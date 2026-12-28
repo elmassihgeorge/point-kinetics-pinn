@@ -41,9 +41,14 @@ class XTFC:
 
     Constrained expression:  y(t) = y0 + t * g(t)
     where g(t) is an ELM with random fixed hidden weights.
+
+    *n_prompt* of the neurons get slopes on the scale of the prompt decay rate
+    |rho - beta| / Lambda. Without them no neuron changes fast enough to follow
+    the prompt jump. They need early collocation points: train(grid="mixed").
     """
 
-    def __init__(self, n_neurons=100, t_max=10.0, seed=None):
+    def __init__(self, n_neurons=100, t_max=10.0, seed=None, n_prompt=0,
+                 rho=RHO_STEP):
         self.n_neurons = n_neurons
         self.t_max = t_max
         self.n_outputs = 7  # n + 6 precursors
@@ -51,6 +56,11 @@ class XTFC:
         rng = np.random.default_rng(seed)
         self.W_hidden = rng.standard_normal((1, n_neurons)) * 2.0
         self.b_hidden = rng.standard_normal(n_neurons) * 2.0
+        self.rho = rho
+        if n_prompt:
+            prompt_rate = abs(rho - BETA_TOTAL) / LAMBDA_GEN
+            self.W_hidden[0, :n_prompt] = prompt_rate * rng.uniform(0.25, 2.0, n_prompt)
+            self.b_hidden[:n_prompt] = rng.uniform(-2.0, 0.5, n_prompt)
         self.W_out = None
         self.residual_norm = None
 
@@ -76,9 +86,21 @@ class XTFC:
         return self._activation_derivative(t) @ self.W_out
 
     # -- training -------------------------------------------------------------
-    def train(self, n_collocation=1000):
-        """Assemble and solve the linearised physics system via lstsq."""
-        t = np.linspace(0.01, self.t_max, n_collocation)
+    def train(self, n_collocation=1000, grid="uniform", verbose=True):
+        """Assemble and solve the linearised physics system via lstsq.
+
+        grid="uniform" spaces the points evenly from 10 ms. grid="mixed" puts
+        30% of them on a log scale from 0.1 ms to 1 s.
+        """
+        if grid == "uniform":
+            t = np.linspace(0.01, self.t_max, n_collocation)
+        elif grid == "mixed":
+            n_log = int(0.3 * n_collocation)
+            t = np.sort(np.concatenate([
+                np.geomspace(1e-4, min(1.0, self.t_max), n_log),
+                np.linspace(0.01, self.t_max, n_collocation - n_log)]))
+        else:
+            raise ValueError(f"Unknown grid: {grid}")
         H = self._activation(t)
         dH = self._activation_derivative(t)
 
@@ -93,7 +115,7 @@ class XTFC:
         for i, ti in enumerate(t):
             Hi = H[i]
             dHi = dH[i]
-            rho = RHO_STEP if ti >= 0 else 0.0
+            rho = self.rho
             row = i * n_out
 
             # Neutron equation
@@ -114,10 +136,11 @@ class XTFC:
         self.W_out = W_flat.reshape(n_neu, n_out, order="F")
         self.residual_norm = np.linalg.norm(A @ W_flat - b) / len(b)
 
-        print(f"  X-TFC training complete")
-        print(f"    Neurons         : {self.n_neurons}")
-        print(f"    Collocation pts : {n_collocation}")
-        print(f"    Residual norm   : {self.residual_norm:.2e}")
+        if verbose:
+            print(f"  X-TFC training complete")
+            print(f"    Neurons         : {self.n_neurons}")
+            print(f"    Collocation pts : {n_collocation}")
+            print(f"    Residual norm   : {self.residual_norm:.2e}")
 
     # -- prediction -----------------------------------------------------------
     def predict(self, t):
@@ -174,13 +197,16 @@ def main():
     parser.add_argument("--collocation", type=int, default=1000)
     parser.add_argument("--t-max", type=float, default=10.0)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--prompt-neurons", type=int, default=0)
+    parser.add_argument("--grid", choices=["uniform", "mixed"], default="uniform")
     args = parser.parse_args()
 
     print("X-TFC for Point Kinetics")
     print("=" * 45)
 
-    model = XTFC(n_neurons=args.neurons, t_max=args.t_max, seed=args.seed)
-    model.train(n_collocation=args.collocation)
+    model = XTFC(n_neurons=args.neurons, t_max=args.t_max, seed=args.seed,
+                 n_prompt=args.prompt_neurons)
+    model.train(n_collocation=args.collocation, grid=args.grid)
     model.verify_ic()
 
     os.makedirs(GRAPHICS_DIR, exist_ok=True)

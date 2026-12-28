@@ -35,14 +35,15 @@ def get_pinn_solution(t, model_path=None):
     if model_path:
         model, _, _ = load_model(model_path, PINN, device)
     else:
-        print("  Training quick PINN (2000 epochs)...")
+        print("  Training PINN (5000 epochs)...")
+        torch.manual_seed(0)
         model = PINN(4, 64).to(device)
-        pinn_train(model, epochs=2000, verbose=False)
+        pinn_train(model, epochs=5000, verbose=False)
     return pinn_predict(model, t)
 
 
 def compute_errors(pred, ref):
-    """Absolute and relative errors on precursor concentrations."""
+    """Absolute and relative errors on precursors, and max relative error on n."""
     C_err = np.abs(pred["C"] - ref["C"])
     C_rel = C_err / (np.abs(ref["C"]) + 1e-10) * 100
     return {
@@ -51,6 +52,7 @@ def compute_errors(pred, ref):
         "max_abs": np.max(C_err),
         "max_rel_pct": np.max(C_rel),
         "mean_rel_pct": np.mean(C_rel),
+        "n_max_rel_pct": 100 * np.max(np.abs(pred["n"] / ref["n"] - 1)),
     }
 
 
@@ -174,12 +176,15 @@ def print_summary(pinn_errors, xtfc_errors):
     print("=" * 55)
     print(f"{'Metric':<30} {'PINN':>10} {'X-TFC':>10}")
     print("-" * 55)
+    print("Precursors")
     print(f"{'Max Relative Error (%)':<30} {pinn_errors['max_rel_pct']:>10.2f} {xtfc_errors['max_rel_pct']:>10.4f}")
     print(f"{'Mean Relative Error (%)':<30} {pinn_errors['mean_rel_pct']:>10.2f} {xtfc_errors['mean_rel_pct']:>10.4f}")
     print(f"{'Max Absolute Error':<30} {pinn_errors['max_abs']:>10.2f} {xtfc_errors['max_abs']:>10.4f}")
+    print("Neutron density")
+    print(f"{'Max Relative Error (%)':<30} {pinn_errors['n_max_rel_pct']:>10.2f} {xtfc_errors['n_max_rel_pct']:>10.4f}")
     print("=" * 55)
     improvement = pinn_errors["max_rel_pct"] / max(xtfc_errors["max_rel_pct"], 1e-12)
-    print(f"\n  X-TFC is ~{improvement:.0f}x more accurate than standard PINN")
+    print(f"\n  X-TFC has ~{improvement:.0f}x lower max precursor error than the standard PINN")
 
 
 # ---------------------------------------------------------------------------
