@@ -219,15 +219,15 @@ def plot_method_summary_table():
     rows = [
         ["IC Handling", "Soft (penalty term)", "Hard (exact, via TFC)", "Exact (numerical)"],
         ["Training", "Gradient descent\n(Adam, 5000 epochs)", "Least-squares\n(single solve)", "Adaptive Radau\n(implicit RK)"],
-        ["Parameters", "~17k (4\u00d764 NN)", "700 (ELM output weights)", "N/A (direct solve)"],
-        ["Accuracy", "~90% error", "~0.06% error", "Machine precision"],
-        ["Speed", "~60 s (CPU)", "~0.5 s", "~0.01 s"],
+        ["Parameters", "~13k (4\u00d764 NN)", "700 (ELM output weights)", "N/A (direct solve)"],
+        ["Accuracy", "~100% max error\n(precursors)", "0.26% max error\n(precursors)", "Reference\n(rtol = 1e-10)"],
+        ["Speed", "~2 min (CPU)", "~0.5 s", "~0.2 s"],
     ]
 
     table = ax.table(cellText=rows, colLabels=headers, cellLoc="center", loc="center")
     table.auto_set_font_size(False)
     table.set_fontsize(11)
-    table.scale(1.0, 2.0)
+    table.scale(1.0, 2.6)
 
     for j in range(len(headers)):
         table[0, j].set_facecolor("#2c3e50")
