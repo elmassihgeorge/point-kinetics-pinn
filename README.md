@@ -4,6 +4,8 @@ Physics-Informed Neural Networks for solving the point kinetics equations in nuc
 
 ![SIAM Poster](poster.jpg)
 
+\* Correction to the poster: the X-TFC absolute error in neutron density is not below 10⁻³ for the entire simulation. It peaks near 0.1 in the first 10 ms and stays below 10⁻³ after about 0.8 s.
+
 ## Equations
 
 The six-group point kinetics equations model neutron density *n(t)* coupled with six delayed-neutron precursor groups *C_i(t)*:
